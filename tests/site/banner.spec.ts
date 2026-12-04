@@ -412,9 +412,13 @@ test.describe("banner wallpaper", () => {
 		await expectWavesAnimated(page, true);
 		await expectBannerOverlap(page);
 		await expectWaveGeometry(page, "1");
+		// PC 端 Banner 固定 25rem（400px），扣除 1rem 面板重叠后主面板落在 24rem。
+		const rootSize = await page.evaluate(() =>
+			Number.parseFloat(getComputedStyle(document.documentElement).fontSize),
+		);
 		await expect(page.locator("#main-layout")).toHaveCSS(
 			"top",
-			/^[4-9]\d{2}(\.\d+)?px$/,
+			`${rootSize * 24}px`,
 		);
 		expect(
 			requests.some((request) => isBannerVariant(request, "desktop")),

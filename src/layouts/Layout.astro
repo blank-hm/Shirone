@@ -27,7 +27,6 @@ import {
 	AUTO_MODE,
 	BANNER_HEIGHT,
 	BANNER_HEIGHT_EXTEND,
-	BANNER_HEIGHT_HOME,
 	DARK_MODE,
 	DEFAULT_THEME,
 	LIGHT_MODE,
@@ -303,14 +302,14 @@ const defaultSchemeStyle = createDefaultSchemeStyle();
 </style>
 
 <style is:global define:vars={{
-	'banner-height-home': `${BANNER_HEIGHT_HOME}vh`,
 	'banner-height': `${BANNER_HEIGHT}vh`,
 	'banner-panel-overlap': `${MAIN_PANEL_OVERLAPS_BANNER_HEIGHT}rem`,
 }}>
 @reference "../styles/main.css";
 	@layer components {
 		:root {
-			--banner-stage-height: var(--banner-height-home);
+			/* PC 端 Banner 固定 25rem（400px @ 16px 根字号）；移动/平板断点在下方媒体查询覆盖 */
+			--banner-stage-height: 25rem;
 			--banner-content-top: calc(var(--banner-stage-height) - var(--banner-panel-overlap));
 		}
 		#main-layout {

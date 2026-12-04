@@ -68,7 +68,8 @@ const waveB = buildWavePath({
 	position: absolute
 	z-index: 3
 	inset: auto 0 0
-	height: clamp(var(--m3e-space-10), 8vh, calc(var(--m3e-space-10) + var(--m3e-space-8)))
+	// 水波带高度 = 基础带宽度的 50%
+	height: clamp(calc(var(--m3e-space-10) / 2), 4vh, calc((var(--m3e-space-10) + var(--m3e-space-8)) / 2))
 	overflow: hidden
 	color: var(--page-bg)
 	pointer-events: none
@@ -124,7 +125,7 @@ const waveB = buildWavePath({
 
 @media (max-width: 479.98px)
 	.banner-waves
-		height: clamp(var(--m3e-space-10), 8vh, calc(var(--m3e-space-10) + var(--m3e-space-8)))
+		height: clamp(calc(var(--m3e-space-10) / 2), 4vh, calc((var(--m3e-space-10) + var(--m3e-space-8)) / 2))
 
 		&__layer
 			--banner-wave-scale-y: 0.72
@@ -137,7 +138,7 @@ const waveB = buildWavePath({
 
 @media (min-width: 480px) and (max-width: 767.98px)
 	.banner-waves
-		height: clamp(calc(var(--m3e-space-10) + var(--m3e-space-2)), 8vh, calc(var(--m3e-space-10) + var(--m3e-space-8)))
+		height: clamp(calc((var(--m3e-space-10) + var(--m3e-space-2)) / 2), 4vh, calc((var(--m3e-space-10) + var(--m3e-space-8)) / 2))
 
 		&__layer
 			--banner-wave-scale-y: 0.72
@@ -150,7 +151,7 @@ const waveB = buildWavePath({
 
 @media (min-width: 768px)
 	.banner-waves
-		height: clamp(calc(var(--m3e-space-10) + var(--m3e-space-8)), 15vh, calc(var(--m3e-space-10) + var(--m3e-space-10) + var(--m3e-space-10) + var(--m3e-space-8)))
+		height: clamp(calc((var(--m3e-space-10) + var(--m3e-space-8)) / 2), 7.5vh, calc((var(--m3e-space-10) + var(--m3e-space-10) + var(--m3e-space-10) + var(--m3e-space-8)) / 2))
 
 :global(html.motion-reduced) .banner-waves__layer
 	animation: none
