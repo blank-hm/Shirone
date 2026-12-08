@@ -78,12 +78,18 @@ const canonicalUrl = new URL(
 function getFirstBannerImage(source: BannerSourceValue | undefined): string {
 	if (!source) return "";
 	if (Array.isArray(source)) return source[0] || "";
+	if ("time" in source) {
+		const slot = source.time[0];
+		if (!slot) return "";
+		return Array.isArray(slot.src) ? slot.src[0] || "" : slot.src || "";
+	}
 	return source.light[0] || source.dark[0] || "";
 }
 
 function hasBannerImages(source: BannerSourceValue | undefined): boolean {
 	if (!source) return false;
 	if (Array.isArray(source)) return source.length > 0;
+	if ("time" in source) return source.time.length > 0;
 	return source.light.length > 0 || source.dark.length > 0;
 }
 

@@ -105,9 +105,25 @@ const site: DeepPartial<SiteConfig> = {
 	},
 	banner: {
 		src: {
-			desktop: [
-				"assets/images/banner/desktop/1.webp",
-			],
+			desktop: {
+				time: [
+					{
+						from: "06:00",
+						to: "17:30",
+						src: "assets/images/banner/desktop/banner-zao.webp",
+					},
+					{
+						from: "17:30",
+						to: "19:30",
+						src: "assets/images/banner/desktop/banner-wan.webp",
+					},
+					{
+						from: "19:30",
+						to: "06:00",
+						src: "assets/images/banner/desktop/banner-ye.webp",
+					},
+				],
+			},
 			mobile: [
 				"assets/images/banner/mobile/1.webp",
 			],
@@ -119,13 +135,12 @@ const site: DeepPartial<SiteConfig> = {
 		},
 		homeText: {
 			enable: true,
-			title: "Shirone",
+			title: "HanMeng",
 			subtitle: [
-				"特別なことはないけど、君がいると十分です",
-				"今でもあなたは私の光",
-				"君ってさ、知らないうちに私の毎日になってたよ",
-				"君と話すと、なんか毎日がちょっと楽しくなるんだ",
-				"今日はなんでもない日。でも、ちょっとだけいい日",
+				"心之所向，素履以往",
+				"慢慢来，一切都来得及",
+				"且将新火试新茶，诗酒趁年华",
+				"且听风吟，静待花开",
 			],
 			typewriter: {
 				enable: true,
@@ -162,32 +177,15 @@ const site: DeepPartial<SiteConfig> = {
 
 // config/permalink.yaml
 const permalink: DeepPartial<PermalinkConfig> = {
-	enable: false,
-	format: "%postname%",
+	enable: true,
+	format: "%category%/%postname%",
 };
 
 // config/profile.yaml
 const profile: DeepPartial<ProfileConfig> = {
-	avatar: "assets/images/demo-avatar.webp",
-	name: "Shirone",
-	bio: "The rain remembers what the sky forgot to say.",
-	links: [
-		{
-			name: "Twitter",
-			icon: "fa7-brands:twitter",
-			url: "https://twitter.com",
-		},
-		{
-			name: "Steam",
-			icon: "fa7-brands:steam",
-			url: "https://store.steampowered.com",
-		},
-		{
-			name: "GitHub",
-			icon: "fa7-brands:github",
-			url: "https://github.com/LyraVoid/Shirone",
-		},
-	],
+	avatar: "assets/images/avatar.webp",
+	name: "HanMeng",
+	bio: "欢迎来到我的个人博客",
 };
 
 // config/license.yaml
@@ -206,13 +204,13 @@ const expressiveCode: DeepPartial<ExpressiveCodeConfig> = {
 
 // config/announcement.yaml
 const announcement: DeepPartial<AnnouncementConfig> = {
-	title: "",
-	content: "The only way to do great work is to love what you do.",
-	closable: true,
+	title: "欢迎光临",
+	content: "随便坐坐，慢慢看。这里放一些文字、日常和喜欢的东西，愿你能读到喜欢的那一页。",
+	closable: false,
 	link: {
 		enable: true,
-		text: "GitHub",
-		url: "https://github.com",
+		text: "关于我",
+		url: "/about/",
 		external: true,
 	},
 };
@@ -796,18 +794,6 @@ const navBar: NavBarConfigOverride = {
 				{
 					preset: "About",
 				},
-				{
-					preset: "Skills",
-				},
-				{
-					preset: "Projects",
-				},
-				{
-					preset: "Devices",
-				},
-				{
-					preset: "Timeline",
-				},
 			],
 		},
 		{
@@ -819,12 +805,6 @@ const navBar: NavBarConfigOverride = {
 				},
 				{
 					preset: "Tags",
-				},
-				{
-					name: "GitHub 源码",
-					url: "https://github.com/LyraVoid/Shirone",
-					icon: "fa7-brands:github",
-					external: true,
 				},
 			],
 		},

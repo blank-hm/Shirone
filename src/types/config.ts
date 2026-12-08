@@ -27,7 +27,24 @@ export type BannerThemeSource = {
 	dark: string[];
 };
 
-export type BannerSourceValue = string[] | BannerThemeSource;
+/** 按时段切换的横幅：按访客本地时间命中第一个满足的时段 */
+export type BannerTimeSlot = {
+	/** 起始时间，"HH:mm" 格式（含） */
+	from: string;
+	/** 结束时间，"HH:mm" 格式（不含）；小于 from 时表示跨午夜（如 "19:30" → "06:00"） */
+	to: string;
+	/** 该时段使用的图片；配置多张时仅在该时段内轮播 */
+	src: string | string[];
+};
+
+export type BannerTimeSource = {
+	time: BannerTimeSlot[];
+};
+
+export type BannerSourceValue =
+	| string[]
+	| BannerThemeSource
+	| BannerTimeSource;
 
 export type BannerConfig = {
 	src: {

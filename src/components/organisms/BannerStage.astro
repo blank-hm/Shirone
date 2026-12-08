@@ -81,21 +81,76 @@ const optimizeBannerImage = async (
 	};
 };
 
+interface NormalizedTimeSlot {
+	from: number;
+	to: number;
+	srcs: string[];
+}
+
+function parseBannerTime(
+	value: unknown,
+	name: string,
+	index: number,
+	field: "from" | "to",
+): number {
+	const text = typeof value === "string" ? value.trim() : "";
+	const match = /^(\d{1,2}):(\d{2})$/.exec(text);
+	const hours = match ? Number.parseInt(match[1], 10) : Number.NaN;
+	const minutes = match ? Number.parseInt(match[2], 10) : Number.NaN;
+	if (
+		!Number.isFinite(hours) ||
+		!Number.isFinite(minutes) ||
+		hours > 23 ||
+		minutes > 59
+	) {
+		throw new Error(
+			`[config] site.banner.src.${name}.time[${index}].${field} 必须为 "HH:mm" 格式（00:00–23:59），当前值：${text || String(value)}`,
+		);
+	}
+	return hours * 60 + minutes;
+}
+
 function normalizeBannerSource(
 	source: unknown,
 	name: string,
-): { light: string[]; dark: string[] } {
+): { light: string[]; dark: string[]; time: NormalizedTimeSlot[] } {
 	if (Array.isArray(source)) {
 		const list = source.filter(
 			(item): item is string => typeof item === "string",
 		);
-		return { light: list, dark: list };
+		return { light: list, dark: list, time: [] };
 	}
 	if (typeof source === "object" && source !== null) {
 		const obj = source as Record<string, unknown>;
+		if (Array.isArray(obj.time)) {
+			if (obj.time.length === 0) {
+				throw new Error(
+					`[config] site.banner.src.${name}.time 至少需要配置一个时段。`,
+				);
+			}
+			const time = obj.time.map((slot, index) => {
+				const entry = (slot ?? {}) as Record<string, unknown>;
+				const rawSrc = Array.isArray(entry.src) ? entry.src : [entry.src];
+				const srcs = rawSrc.filter(
+					(item): item is string =>
+						typeof item === "string" && item.length > 0,
+				);
+				if (!srcs.length) {
+					throw new Error(
+						`[config] site.banner.src.${name}.time[${index}].src 至少需要一张图片。`,
+					);
+				}
+				return {
+					from: parseBannerTime(entry.from, name, index, "from"),
+					to: parseBannerTime(entry.to, name, index, "to"),
+					srcs,
+				};
+			});
+			return { light: time.flatMap((slot) => slot.srcs), dark: [], time };
+		}
 		if (!Array.isArray(obj.light) || !Array.isArray(obj.dark)) {
 			throw new Error(
-				`[config] site.banner.src.${name} 对象形式必须同时提供 light 与 dark 数组。若亮暗两色使用相同图片，请直接使用数组形式。`,
+				`[config] site.banner.src.${name} 对象形式必须提供 time 时段数组，或同时提供 light 与 dark 数组。若亮暗两色使用相同图片，请直接使用数组形式。`,
 			);
 		}
 		return {
@@ -103,9 +158,10 @@ function normalizeBannerSource(
 				(item): item is string => typeof item === "string",
 			),
 			dark: obj.dark.filter((item): item is string => typeof item === "string"),
+			time: [],
 		};
 	}
-	return { light: [], dark: [] };
+	return { light: [], dark: [], time: [] };
 }
 
 const desktopSource = normalizeBannerSource(
@@ -151,6 +207,34 @@ const mobileImages = {
 	dark: mobileDarkResponsive.map(({ fallback }) => fallback),
 };
 
+const desktopTimeResponsive = await Promise.all(
+	desktopSource.time.map(async (slot) => ({
+		from: slot.from,
+		to: slot.to,
+		images: await Promise.all(
+			slot.srcs.map((src) => getOptimized(src, "desktop")),
+		),
+	})),
+);
+const mobileTimeResponsive = await Promise.all(
+	mobileSource.time.map(async (slot) => ({
+		from: slot.from,
+		to: slot.to,
+		images: await Promise.all(slot.srcs.map((src) => getOptimized(src, "mobile"))),
+	})),
+);
+
+const desktopTimeSlots = desktopTimeResponsive.map(({ from, to, images }) => ({
+	from,
+	to,
+	images: images.map(({ fallback }) => fallback),
+}));
+const mobileTimeSlots = mobileTimeResponsive.map(({ from, to, images }) => ({
+	from,
+	to,
+	images: images.map(({ fallback }) => fallback),
+}));
+
 const dimOpacity = Math.min(Math.max(siteConfig.banner.dim.opacity, 0), 1);
 const rawSubtitles = siteConfig.banner.homeText.subtitle;
 const subtitleArray = Array.isArray(rawSubtitles)
@@ -163,11 +247,15 @@ const carouselFadeDuration = Math.min(
 	3000,
 );
 const carouselAnimation = siteConfig.banner.carousel?.animation ?? "ken-burns";
-const initialDesktopSrc = desktopImages.light[0] ?? "";
-const initialMobileSrc = mobileImages.light[0] ?? "";
+const initialDesktopSrc =
+	desktopTimeSlots[0]?.images[0] ?? desktopImages.light[0] ?? "";
+const initialMobileSrc =
+	mobileTimeSlots[0]?.images[0] ?? mobileImages.light[0] ?? "";
 const initialSrc = initialDesktopSrc || initialMobileSrc;
-const initialDesktopImage = desktopLightResponsive[0];
-const initialMobileImage = mobileLightResponsive[0];
+const initialDesktopImage =
+	desktopTimeResponsive[0]?.images[0] ?? desktopLightResponsive[0];
+const initialMobileImage =
+	mobileTimeResponsive[0]?.images[0] ?? mobileLightResponsive[0];
 const initialImage = initialDesktopImage ?? initialMobileImage;
 const initialMobileBanner = page === "home";
 ---
@@ -180,6 +268,8 @@ const initialMobileBanner = page === "home";
 	data-context-motion="idle"
 	data-desktop-images={JSON.stringify(desktopImages)}
 	data-mobile-images={JSON.stringify(mobileImages)}
+	data-desktop-time-slots={JSON.stringify(desktopTimeSlots)}
+	data-mobile-time-slots={JSON.stringify(mobileTimeSlots)}
 	data-carousel-enabled={String(siteConfig.banner.carousel.enable)}
 	data-carousel-interval={String(Math.max(siteConfig.banner.carousel.interval, 3000))}
 	data-carousel-fade-duration={String(carouselFadeDuration)}
@@ -280,11 +370,19 @@ const initialMobileBanner = page === "home";
 	import { WALLPAPER_MODE_CHANGE_EVENT, THEME_CHANGE_EVENT } from "@constants/constants";
 	import type { SidebarPage } from "@/types/sidebarConfig";
 
+	interface TimeSlotRuntime {
+		from: number;
+		to: number;
+		images: string[];
+	}
+
 	interface BannerRuntime {
 		activeGroup: BannerViewport | null;
 		activeIndex: number;
 		activeLayer: 0 | 1;
 		images: Record<BannerViewport, { light: string[]; dark: string[] }>;
+		timeSlots: Record<BannerViewport, TimeSlotRuntime[]>;
+		activeSlotKey: string | null;
 		activeTheme: "light" | "dark";
 		preloaded: HTMLImageElement | null;
 		subtitleGeneration: number;
@@ -296,6 +394,7 @@ const initialMobileBanner = page === "home";
 		titleFitFrame: number | null;
 		navigationSyncFrame: number | null;
 		timer: number | null;
+		slotSyncTimer: number | null;
 		layerMotions: [BannerAnimationHandle | null, BannerAnimationHandle | null];
 		carouselMediaPrepared: boolean;
 	}
@@ -348,11 +447,61 @@ const initialMobileBanner = page === "home";
 		}
 	}
 
+	function parseTimeSlots(value: string | undefined): TimeSlotRuntime[] {
+		if (!value) return [];
+		try {
+			const parsed = JSON.parse(value);
+			if (!Array.isArray(parsed)) return [];
+			return (parsed as unknown[])
+				.filter((slot): slot is TimeSlotRuntime => {
+					if (!slot || typeof slot !== "object") return false;
+					const entry = slot as Record<string, unknown>;
+					return (
+						typeof entry.from === "number" &&
+						typeof entry.to === "number" &&
+						Array.isArray(entry.images)
+					);
+				})
+				.map((slot) => ({
+					from: slot.from,
+					to: slot.to,
+					images: slot.images.filter(
+						(item): item is string => typeof item === "string",
+					),
+				}))
+				.filter((slot) => slot.images.length > 0);
+		} catch {
+			return [];
+		}
+	}
+
+	function localMinutes(): number {
+		const now = new Date();
+		return now.getHours() * 60 + now.getMinutes();
+	}
+
+	function isWithinSlot(slot: TimeSlotRuntime, minutes: number): boolean {
+		// from 与 to 相同视为全天生效
+		if (slot.from === slot.to) return true;
+		return slot.from < slot.to
+			? minutes >= slot.from && minutes < slot.to
+			: minutes >= slot.from || minutes < slot.to;
+	}
+
+	function activeTimeSlot(viewport: BannerViewport): TimeSlotRuntime | null {
+		const slots = runtime.timeSlots[viewport];
+		if (!slots.length) return null;
+		const minutes = localMinutes();
+		return slots.find((slot) => isWithinSlot(slot, minutes)) ?? slots[0];
+	}
+
 	function isDarkMode(): boolean {
 		return document.documentElement.classList.contains("dark");
 	}
 
 	function getActiveImages(viewport: BannerViewport): string[] {
+		const slot = activeTimeSlot(viewport);
+		if (slot) return slot.images;
 		const store = runtime.images[viewport];
 		const mode = isDarkMode() ? "dark" : "light";
 		return store[mode] ?? [];
@@ -366,6 +515,11 @@ const initialMobileBanner = page === "home";
 			desktop: parseThemeImages(stage?.dataset.desktopImages),
 			mobile: parseThemeImages(stage?.dataset.mobileImages),
 		},
+		timeSlots: {
+			desktop: parseTimeSlots(stage?.dataset.desktopTimeSlots),
+			mobile: parseTimeSlots(stage?.dataset.mobileTimeSlots),
+		},
+		activeSlotKey: null,
 		activeTheme: isDarkMode() ? "dark" : "light",
 		preloaded: null,
 		subtitleGeneration: 0,
@@ -377,6 +531,7 @@ const initialMobileBanner = page === "home";
 		titleFitFrame: null,
 		navigationSyncFrame: null,
 		timer: null,
+		slotSyncTimer: null,
 		layerMotions: [null, null],
 		carouselMediaPrepared: false,
 	};
@@ -396,6 +551,29 @@ const initialMobileBanner = page === "home";
 	function stopRotation() {
 		if (runtime.timer !== null) window.clearTimeout(runtime.timer);
 		runtime.timer = null;
+	}
+
+	function scheduleSlotSync() {
+		if (runtime.slotSyncTimer !== null) {
+			window.clearTimeout(runtime.slotSyncTimer);
+			runtime.slotSyncTimer = null;
+		}
+		const slots = runtime.timeSlots[currentViewport()];
+		if (!slots.length) return;
+		const minutes = localMinutes();
+		let remaining = Number.POSITIVE_INFINITY;
+		for (const slot of slots) {
+			if (slot.from === slot.to) continue;
+			const distance =
+				slot.to > minutes ? slot.to - minutes : 24 * 60 - minutes + slot.to;
+			remaining = Math.min(remaining, distance);
+		}
+		if (!Number.isFinite(remaining)) return;
+		// 多等 1 秒，确保触发时已越过时段边界
+		runtime.slotSyncTimer = window.setTimeout(() => {
+			runtime.slotSyncTimer = null;
+			syncBanner();
+		}, remaining * 60_000 + 1_000);
 	}
 
 	function subtitleSegments(value: string): string[] {
@@ -900,15 +1078,21 @@ const initialMobileBanner = page === "home";
 		if (!stage) return;
 		const viewport = currentViewport();
 		const images = getActiveImages(viewport);
+		const slot = activeTimeSlot(viewport);
+		const slotKey = slot ? `${viewport}:${slot.from}-${slot.to}` : null;
+		const slotChanged = runtime.activeSlotKey !== slotKey;
+		runtime.activeSlotKey = slotKey;
 		const currentTheme = isDarkMode() ? "dark" : "light";
 		const themeChanged = runtime.activeTheme !== currentTheme;
 		runtime.activeTheme = currentTheme;
+		scheduleSlotSync();
 
 		// The SSR `<picture>` sources are built for the initial (light) image. They
 		// would keep overriding `showImage()`'s themed `img.src`, so detach them on
-		// the first dark sync or any theme switch. Desktop and mobile share this path.
+		// the first dark sync, any theme switch, or any time slot switch.
 		if (
 			themeChanged ||
+			slotChanged ||
 			(runtime.activeGroup === null && currentTheme === "dark")
 		) {
 			detachInitialPictureSources();
@@ -950,7 +1134,7 @@ const initialMobileBanner = page === "home";
 
 		prepareCarouselMedia(images);
 
-		if (runtime.activeGroup !== state.assetGroup || themeChanged) {
+		if (runtime.activeGroup !== state.assetGroup || themeChanged || slotChanged) {
 			runtime.activeGroup = state.assetGroup;
 			runtime.activeIndex = 0;
 			showImage(images[0], true);

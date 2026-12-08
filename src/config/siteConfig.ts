@@ -56,6 +56,8 @@ export const siteConfig: SiteConfig = withUserConfig("site", {
 		// 以 "/" 开头的 public 路径与远程 URL 仍可用，但会保留原图、不生成候选。
 		// desktop 用于 >= 1024px；mobile 仅用于 < 1024px 的首页，手机非首页不显示壁纸。
 		// 数组顺序就是轮播顺序；只需要静态 Banner 时，每组保留一张图片即可。
+		// 也可写成 { light: [...], dark: [...] } 分别跟随明暗主题。
+		// 还可写成 { time: [{ from, to, src }] } 按访客本地时间切换时段图。
 		src: {
 			desktop: ["assets/images/banner/desktop/1.webp"],
 			mobile: ["assets/images/banner/mobile/1.webp"],
