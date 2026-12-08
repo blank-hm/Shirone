@@ -125,7 +125,7 @@ const site: DeepPartial<SiteConfig> = {
 				],
 			},
 			mobile: [
-				"assets/images/banner/mobile/1.webp",
+				"assets/images/banner/mobile/banner-mb-zao.webp",
 			],
 		},
 		position: "center",
